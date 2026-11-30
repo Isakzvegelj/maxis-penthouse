@@ -140,6 +140,11 @@
 
   function select(key) {
     active = key;
+    const group = groups.find(group => group.key === key);
+    if (group && group.items === null) {
+      delete group.items;
+      loadCategory(group);
+    }
     render();
   }
 
@@ -196,7 +201,20 @@
     render();
   });
   render();
-  for (const group of groups) load(group, group.key === 'charge' ? chargingStations(group) : nearby(group));
+  function loadCategory(group) {
+    return load(group, group.key === 'charge' ? chargingStations(group) : nearby(group));
+  }
+
+  async function loadCategories() {
+    // Limit requests to the public provider and serve the selected category next.
+    const queued = groups.slice();
+    while (queued.length) {
+      const selected = queued.findIndex(group => group.key === active);
+      const [next] = queued.splice(Math.max(0, selected), 1);
+      await loadCategory(next);
+    }
+  }
+  loadCategories();
   var themeToggle=document.getElementById('theme-toggle');themeToggle.addEventListener('click',function(){var dark=document.documentElement.getAttribute('data-theme')==='dark';if(dark){document.documentElement.removeAttribute('data-theme');localStorage.removeItem('theme')}else{document.documentElement.setAttribute('data-theme','dark');localStorage.setItem('theme','dark')}});var navToggle=document.getElementById('nav-toggle'),navLinks=document.getElementById('nav-links');navToggle.addEventListener('click',function(){var open=navLinks.classList.toggle('open');navToggle.setAttribute('aria-expanded',open)});
 })();
 </script></body></html>
