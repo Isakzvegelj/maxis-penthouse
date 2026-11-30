@@ -82,13 +82,41 @@
     (function(){
       var lat='46.3683', lon='14.1036', grid=document.getElementById('forecast-grid');
       var state={forecast:null,air:null,currency:null,holiday:null};
-      var copy={en:{loading:'Loading the forecast…',unavailable:'Live data temporarily unavailable',high:'High',low:'Low',sunrise:'Sunrise',sunset:'Sunset',aqi:'AQI',good:'Good',moderate:'Moderate',wind:'Wind',cloud:'Cloud cover',rain:'Rain chance'},sl:{loading:'Nalaganje napovedi …',unavailable:'Podatki v živo začasno niso na voljo',high:'Najvišja',low:'Najnižja',sunrise:'Sončni vzhod',sunset:'Sončni zahod',aqi:'AQI',good:'Dobro',moderate:'Zmerno',wind:'Veter',cloud:'Oblačnost',rain:'Možnost dežja'}};
+      var copy={en:{loading:'Loading the forecast…',unavailable:'Live data temporarily unavailable',high:'High',low:'Low',sunrise:'Sunrise',sunset:'Sunset',wind:'Wind',cloud:'Cloud cover',rain:'Rain chance'},sl:{loading:'Nalaganje napovedi …',unavailable:'Podatki v živo začasno niso na voljo',high:'Najvišja',low:'Najnižja',sunrise:'Sončni vzhod',sunset:'Sončni zahod',wind:'Veter',cloud:'Oblačnost',rain:'Možnost dežja'}};
       function lang(){return window.maxisLang&&window.maxisLang()==='sl'?'sl':'en';}
       function t(){return copy[lang()];}
       function fetchJson(url){var c=new AbortController(), timer=setTimeout(function(){c.abort();},8000);return fetch(url,{signal:c.signal,headers:{Accept:'application/json'}}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).finally(function(){clearTimeout(timer);});}
       function dayLabel(date){return new Intl.DateTimeFormat(lang()==='sl'?'sl-SI':'en-GB',{weekday:'short',day:'numeric',month:'short'}).format(new Date(date+'T12:00:00'));}
       function time(value){return value?(String(value).split('T')[1]||value).slice(0,5):'—';}
       function weather(code){var en={0:'Clear',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',51:'Drizzle',61:'Rain',63:'Rain',65:'Heavy rain',71:'Snow',73:'Snow',80:'Showers',95:'Storm'};var sl={0:'Jasno',1:'Pretežno jasno',2:'Delno oblačno',3:'Oblačno',45:'Megla',51:'Rahel dež',61:'Dež',63:'Dež',65:'Močan dež',71:'Sneg',73:'Sneg',80:'Plohe',95:'Nevihta'};return (lang()==='sl'?sl:en)[code]||(lang()==='sl'?'Spremenljivo':'Mixed');}
+      function renderAir() {
+        if (!state.air) return;
+        const current = state.air.current;
+        const index = current?.us_aqi;
+        const value = Number.isFinite(index) && index >= 0 ? Math.round(index) : null;
+        const sl = lang() === 'sl';
+        let label = t().unavailable;
+        if (value !== null) {
+          // US AQI levels of concern, https://www.airnow.gov/aqi/aqi-basics/
+          const bands = [
+            [50, 'Good', 'Dobra'],
+            [100, 'Moderate', 'Zmerna'],
+            [150, 'Unhealthy for sensitive groups', 'Nezdrava za občutljive skupine'],
+            [200, 'Unhealthy', 'Nezdrava'],
+            [300, 'Very unhealthy', 'Zelo nezdrava'],
+            [Infinity, 'Hazardous', 'Nevarna']
+          ];
+          const category = bands.find(band => value <= band[0]);
+          label = (sl ? 'AQI (ZDA) ' : 'US AQI ') + value + ' · ' + category[sl ? 2 : 1];
+        }
+        const detail = Number.isFinite(current?.pm2_5)
+          ? current.pm2_5 + ' μg/m³ PM2.5'
+          : '';
+        for (const prefix of ['weather-air', 'tool-air']) {
+          document.getElementById(prefix + '-value').textContent = label;
+          document.getElementById(prefix + '-detail').textContent = detail;
+        }
+      }
       function render(){
         var c=t(), d=state.forecast&&state.forecast.daily;
         if(!d){grid.innerHTML='<p class="muted center forecast-loading">'+c.unavailable+'</p>';}else{
@@ -102,16 +130,13 @@
             grid.appendChild(card);
           });
         }
-        var air=state.air&&state.air.current;
-        if(air){var aqi=air.us_aqi;document.getElementById('weather-air-value').textContent=c.aqi+' '+(aqi??'—')+' · '+(aqi<=50?c.good:c.moderate);document.getElementById('weather-air-detail').textContent=(air.pm2_5??'—')+' μg/m³ PM2.5 · '+(lang()==='sl'?'Preprost signal za načrtovanje sprehodov.':'A simple signal for planning walks.');}
-        else if(state.air){document.getElementById('weather-air-value').textContent=c.unavailable;}
+        renderAir();
         renderTools();
       }
       function renderTools(){
-        var c=t(), f=state.forecast, cur=f&&f.current, d=f&&f.daily, air=state.air&&state.air.current;
+        var c=t(), f=state.forecast, cur=f&&f.current, d=f&&f.daily;
         function set(id,value,detail){document.getElementById(id).textContent=value; if(detail)document.getElementById(id.replace('-value','-detail')).textContent=detail;}
         if(cur){set('tool-weather-value',(cur.temperature_2m??'—')+'°C · '+weather(cur.weather_code),c.high+' '+(d.temperature_2m_max?.[0]??'—')+'°C · '+c.low+' '+(d.temperature_2m_min?.[0]??'—')+'°C · '+c.sunrise+' '+time(d.sunrise?.[0])+' · '+c.sunset+' '+time(d.sunset?.[0]));set('tool-uv-value','UV '+(cur.uv_index??'—'),cur.uv_index>=6?(lang()==='sl'?'Visoka izpostavljenost · uporabi zaščito.':'High exposure · use sun protection.'):cur.uv_index>=3?(lang()==='sl'?'Zmerna izpostavljenost · prijeten čas zunaj.':'Moderate exposure · a pleasant time outside.'):(lang()==='sl'?'Nizko · prijeten čas zunaj.':'Low · a pleasant time outside.'));set('tool-rain-value',(d.precipitation_probability_max?.[0]??'—')+'%',c.rain+' · '+(lang()==='sl'?'danes.':'today.'));set('tool-wind-value',(cur.wind_speed_10m??'—')+' km/h',c.wind+' · '+(cur.wind_direction_10m??'—')+'° '+(lang()==='sl'?'smer.':'direction.'));set('tool-cloud-value',(cur.cloud_cover??'—')+'%',c.cloud+' · '+(lang()==='sl'?'koristno za razglede in fotografije.':'useful context for views and photos.'));}
-        if(air){var aqi=air.us_aqi;set('tool-air-value',c.aqi+' '+(aqi??'—')+' · '+(aqi<=50?c.good:c.moderate),(air.pm2_5??'—')+' μg/m³ PM2.5 · '+(lang()==='sl'?'Preprost signal za načrtovanje sprehodov.':'A simple outdoor-planning signal.'));}
         var fx=state.currency, rates=fx&&fx.rates;if(rates)set('tool-currency-value','€100 ≈ $'+(rates.USD?(100*rates.USD).toFixed(0):'—')+' · £'+(rates.GBP?(100*rates.GBP).toFixed(0):'—'),(lang()==='sl'?'Tudi CHF ':'Also CHF ')+(rates.CHF?(100*rates.CHF).toFixed(0):'—')+' · '+(lang()==='sl'?'samo okvirna pretvorba.':'indicative conversion only.'));
         var h=state.holiday&&state.holiday.next;if(h)set('tool-holiday-value',h.localName||h.name||(lang()==='sl'?'Prihajajoči praznik':'Upcoming holiday'),(h.date|| (lang()==='sl'?'Datum ni znan':'Date unavailable'))+' · '+(lang()==='sl'?'Pred potovanjem preveri odpiralni čas.':'Check opening hours before travelling.'));
       }

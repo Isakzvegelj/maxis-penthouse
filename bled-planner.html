@@ -33,17 +33,170 @@
 </main>
 <footer class="site-footer"><div class="container footer-inner"><a class="brand" href="index.html">Maxis<span>Penthouse</span></a><a href="index.html#book" data-i18n="nav_book">Book now</a></div></footer>
 <script src="i18n.js"></script><script>
-(function(){
-  var lat=46.3683,lon=14.1036,grid=document.getElementById('planner-grid'),filters=document.getElementById('planner-filters'),active='all',lastResults=[],lang=function(){return window.maxisLang&&window.maxisLang()==='sl'?'sl':'en'};
-  var groups=[{key:'food',icon:'⌁',query:'restaurant Bled Slovenia',en:'Restaurants',sl:'Restavracije'},{key:'coffee',icon:'☕',query:'cafe Bled Slovenia',en:'Cafés',sl:'Kavarne'},{key:'bakery',icon:'🥐',query:'bakery Bled Slovenia',en:'Bakeries',sl:'Pekarne'},{key:'bike',icon:'🚲',query:'bicycle rental Bled Slovenia',en:'Bike rental',sl:'Izposoja koles'},{key:'essentials',icon:'＋',query:'pharmacy Bled Slovenia',en:'Pharmacies',sl:'Lekarne'},{key:'grocery',icon:'▦',query:'supermarket Bled Slovenia',en:'Groceries',sl:'Trgovine'},{key:'parking',icon:'P',query:'parking Bled Slovenia',en:'Parking',sl:'Parkirišča'},{key:'charge',icon:'⚡',query:'electric vehicle charging station Bled Slovenia',en:'EV charging',sl:'EV polnilnice'}];
-  function fetchJson(url){var c=new AbortController(),timer=setTimeout(function(){c.abort()},8000);return fetch(url,{headers:{Accept:'application/json'},signal:c.signal}).then(function(r){if(!r.ok)throw Error(r.status);return r.json()}).finally(function(){clearTimeout(timer)})}
-  function distance(coords){var r=6371, p=Math.PI/180,dLat=(coords[1]-lat)*p,dLon=(coords[0]-lon)*p,a=Math.sin(dLat/2)**2+Math.cos(lat*p)*Math.cos(coords[1]*p)*Math.sin(dLon/2)**2;return r*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))}
-  function label(group){return lang()==='sl'?group.sl:group.en}
-  function renderFilters(){filters.innerHTML='';[['all','All','Vse']].concat(groups.map(function(g){return[g.key,g.en,g.sl]})).forEach(function(x){var b=document.createElement('button');b.type='button';b.className='filter-btn'+(active===x[0]?' active':'');b.textContent=lang()==='sl'?x[2]:x[1];b.onclick=function(){active=x[0];renderFilters();render()};filters.appendChild(b)})}
-  function render(){grid.innerHTML='';var shown=lastResults.filter(function(g){return active==='all'||g.key===active});shown.forEach(function(g){var card=document.createElement('article');card.className='planner-card';var h=document.createElement('h2');h.innerHTML='<span>'+g.icon+'</span> '+label(g);card.appendChild(h);var list=document.createElement('div');list.className='planner-results';if(!g.items.length){var empty=document.createElement('p');empty.className='muted';empty.textContent=lang()==='sl'?'Podatki trenutno niso na voljo.':'Data temporarily unavailable.';list.appendChild(empty)}g.items.slice(0,5).forEach(function(item){var p=item.properties||{},coords=item.geometry&&item.geometry.coordinates,n=distance(coords),name=p.name||p.operator||p.brand||p.street||(lang()==='sl'?'Neimenovan kraj':'Unnamed place'),line=document.createElement('div');line.className='planner-result';var a=document.createElement('a');a.target='_blank';a.rel='noopener noreferrer';a.href=coords?'https://www.openstreetmap.org/?mlat='+coords[1]+'&mlon='+coords[0]+'#map=18/'+coords[1]+'/'+coords[0]:'#';a.textContent=name;line.appendChild(a);var detail=document.createElement('small');detail.textContent=(n<1?(Math.round(n*1000)+' m'):n.toFixed(1)+' km')+' · '+([p.street,p.housenumber,p.city].filter(Boolean).join(' ')||(p.capacity?(p.capacity+' '+(lang()==='sl'?'polnilnih mest':'charging points')):(lang()==='sl'?'Odpri zemljevid za podrobnosti':'Open map for details')));line.appendChild(detail);var route=document.createElement('a');route.className='planner-route';route.target='_blank';route.rel='noopener noreferrer';route.href='https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route='+lat+','+lon+';'+coords[1]+','+coords[0];route.textContent=lang()==='sl'?'Pot →':'Route →';line.appendChild(route);list.appendChild(line)});card.appendChild(list);grid.appendChild(card)})}
-  function loadGroups(){grid.innerHTML='<p class="muted center forecast-loading">'+(lang()==='sl'?'Iščemo uporabne kraje …':'Finding useful places…')+'</p>';Promise.all(groups.map(function(g){var url=g.key==='charge'?'https://overpass-api.de/api/interpreter?data='+encodeURIComponent('[out:json][timeout:12];(node["amenity"="charging_station"](46.25,13.90,46.55,14.35);way["amenity"="charging_station"](46.25,13.90,46.55,14.35););out center;'):'https://photon.komoot.io/api/?q='+encodeURIComponent(g.query)+'&limit=8';return fetchJson(url).then(function(x){if(g.key==='charge'){g.items=(x.elements||[]).map(function(e){var c=e.center||{lat:e.lat,lon:e.lon};return {properties:e.tags||{},geometry:{coordinates:[c.lon,c.lat]}}}).filter(function(f){return f.geometry.coordinates[0]&&f.geometry.coordinates[1]})}else{g.items=(x.features||[]).filter(function(f){return f.geometry&&f.geometry.coordinates})}g.items.sort(function(a,b){return distance(a.geometry.coordinates)-distance(b.geometry.coordinates)});return g}).catch(function(){g.items=[];return g})})).then(function(x){lastResults=x;renderFilters();render()})}
-  document.getElementById('planner-search').addEventListener('submit',function(e){e.preventDefault();var q=document.getElementById('place-search').value.trim();if(!q)return;var g={key:'search',icon:'⌕',en:'Search results',sl:'Rezultati iskanja',items:[]};fetchJson('https://photon.komoot.io/api/?q='+encodeURIComponent(q+' Bled Slovenia')+'&limit=12').then(function(x){g.items=(x.features||[]).filter(function(f){return f.geometry&&f.geometry.coordinates}).sort(function(a,b){return distance(a.geometry.coordinates)-distance(b.geometry.coordinates)});lastResults=[g];active='search';renderFilters();render()}).catch(function(){g.items=[];lastResults=[g];active='search';renderFilters();render()})});
-  window.addEventListener('maxis:languagechange',function(){renderFilters();render()});loadGroups();
+(function () {
+  const lat = 46.3683, lon = 14.1036;
+  const grid = document.getElementById('planner-grid');
+  const filters = document.getElementById('planner-filters');
+  const groups = [
+    {key:'food', icon:'⌁', tag:'amenity.restaurant', en:'Restaurants', sl:'Restavracije'},
+    {key:'coffee', icon:'☕', tag:'amenity.cafe', en:'Cafés', sl:'Kavarne'},
+    {key:'bakery', icon:'🥐', tag:'shop.bakery', en:'Bakeries', sl:'Pekarne'},
+    {key:'bike', icon:'🚲', tag:'amenity.bicycle_rental', en:'Bike rental', sl:'Izposoja koles'},
+    {key:'essentials', icon:'＋', tag:'amenity.pharmacy', en:'Pharmacies', sl:'Lekarne'},
+    {key:'grocery', icon:'▦', tag:'shop.supermarket', en:'Groceries', sl:'Trgovine'},
+    {key:'parking', icon:'P', tag:'amenity.parking', en:'Parking', sl:'Parkirišča'},
+    {key:'charge', icon:'⚡', tag:'amenity.charging_station', en:'EV charging', sl:'EV polnilnice'}
+  ];
+  const all = {key:'all', en:'All', sl:'Vse'};
+  let active = 'all';
+  let searchResult;
+
+  function lang() { return document.documentElement.lang === 'sl' ? 'sl' : 'en'; }
+
+  async function fetchJson(url) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch(url, {headers:{Accept:'application/json'}, signal:controller.signal});
+      if (!response.ok) throw new Error('Map provider returned ' + response.status);
+      return await response.json();
+    } finally { clearTimeout(timer); }
+  }
+
+  function distance([longitude, latitude]) {
+    const radians = Math.PI / 180;
+    const a = Math.sin((latitude-lat)*radians/2)**2
+      + Math.cos(lat*radians)*Math.cos(latitude*radians)*Math.sin((longitude-lon)*radians/2)**2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  }
+
+  function places(features) {
+    return features.filter(item => {
+      const point = item.geometry?.coordinates;
+      return Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]);
+    }).sort((a,b) => distance(a.geometry.coordinates) - distance(b.geometry.coordinates));
+  }
+
+  function renderPlace(item) {
+    const [lonTo, latTo] = item.geometry.coordinates;
+    const p = item.properties || {};
+    const km = distance(item.geometry.coordinates);
+    const line = document.createElement('div');
+    line.className = 'planner-result';
+    const name = document.createElement('a');
+    name.target = '_blank';
+    name.rel = 'noopener noreferrer';
+    name.href = 'https://www.openstreetmap.org/?mlat='+latTo+'&mlon='+lonTo+'#map=18/'+latTo+'/'+lonTo;
+    name.textContent = p.name || p.operator || p.brand || p.street || (lang()==='sl'?'Neimenovan kraj':'Unnamed place');
+    const detail = document.createElement('small');
+    const address = [p.street || p['addr:street'], p.housenumber || p['addr:housenumber'], p.city || p['addr:city']].filter(Boolean).join(' ');
+    const capacity = p.capacity && p.capacity+' '+(lang()==='sl'?'polnilnih mest':'charging points');
+    detail.textContent = (km < 1 ? Math.round(km*1000)+' m' : km.toFixed(1)+' km')+' · '+
+      (address || capacity || (lang()==='sl'?'Odpri zemljevid za podrobnosti':'Open map for details'));
+    const route = document.createElement('a');
+    route.className = 'planner-route';
+    route.target = '_blank';
+    route.rel = 'noopener noreferrer';
+    route.href = 'https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route='+lat+','+lon+';'+latTo+','+lonTo;
+    route.textContent = lang()==='sl'?'Pot →':'Route →';
+    line.append(name, detail, route);
+    return line;
+  }
+
+  function renderCard(group) {
+    const card = document.createElement('article');
+    card.className = 'planner-card';
+    card.dataset.category = group.key;
+    const heading = document.createElement('h2');
+    const icon = document.createElement('span');
+    icon.textContent = group.icon;
+    heading.append(icon, ' '+group[lang()]);
+    const list = document.createElement('div');
+    list.className = 'planner-results';
+    if (group.items?.length) {
+      list.append(...group.items.slice(0,5).map(renderPlace));
+    } else {
+      const status = document.createElement('p');
+      status.className = 'muted';
+      let message = lang()==='sl' ? 'Iščemo uporabne kraje …' : 'Finding useful places…';
+      if (group.items === null) message = lang()==='sl' ? 'Podatki trenutno niso na voljo.' : 'Data temporarily unavailable.';
+      if (Array.isArray(group.items)) message = lang()==='sl' ? 'V bližini ni zadetkov.' : 'No nearby matches.';
+      status.textContent = message;
+      list.append(status);
+    }
+    card.append(heading,list);
+    return card;
+  }
+
+  function render() {
+    for (const button of filters.children) {
+      const selected = button.value === active;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    }
+    const shown = active === 'search' ? [searchResult] : groups.filter(g => active === 'all' || g.key === active);
+    grid.replaceChildren(...shown.map(renderCard));
+  }
+
+  function select(key) {
+    active = key;
+    render();
+  }
+
+  function nearby(group) {
+    const url = new URL('https://photon.komoot.io/reverse/');
+    url.search = new URLSearchParams({lat, lon, radius:8, limit:8, include:'osm.'+group.tag});
+    return fetchJson(url).then(data => places(data.features).filter(item =>
+      item.properties && item.properties.osm_key+'.'+item.properties.osm_value === group.tag));
+  }
+
+  async function chargingStations(group) {
+    const query = '[out:json][timeout:12];(node["amenity"="charging_station"](46.25,13.90,46.55,14.35);way["amenity"="charging_station"](46.25,13.90,46.55,14.35););out center;';
+    try {
+      const data = await fetchJson('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(query));
+      if (data.remark) throw new Error('Incomplete Overpass response');
+      return places(data.elements.map(element => {
+        const point = element.center || element;
+        return {properties:element.tags, geometry:{coordinates:[point.lon,point.lat]}};
+      }));
+    } catch { return nearby(group); }
+  }
+
+  async function load(group, request) {
+    try { group.items = await request; }
+    catch { group.items = null; }
+    if (group.key === 'search' && group !== searchResult) return;
+    const visible = grid.querySelector('[data-category="'+group.key+'"]');
+    if (visible) visible.replaceWith(renderCard(group));
+  }
+
+  for (const group of [all, ...groups]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'filter-btn';
+    button.value = group.key;
+    button.textContent = group[lang()];
+    button.addEventListener('click', () => select(group.key));
+    filters.append(button);
+  }
+
+  document.getElementById('planner-search').addEventListener('submit', event => {
+    event.preventDefault();
+    const query = document.getElementById('place-search').value.trim();
+    if (!query) return;
+    searchResult = {key:'search', icon:'⌕', en:'Search results', sl:'Rezultati iskanja'};
+    select('search');
+    const url = new URL('https://photon.komoot.io/api/');
+    url.search = new URLSearchParams({q:query, lat, lon, bbox:'13.90,46.25,14.35,46.55', limit:12});
+    load(searchResult, fetchJson(url).then(data => places(data.features)));
+  });
+
+  window.addEventListener('maxis:languagechange', () => {
+    for (const group of [all, ...groups]) filters.querySelector('[value="'+group.key+'"]').textContent = group[lang()];
+    render();
+  });
+  render();
+  for (const group of groups) load(group, group.key === 'charge' ? chargingStations(group) : nearby(group));
   var themeToggle=document.getElementById('theme-toggle');themeToggle.addEventListener('click',function(){var dark=document.documentElement.getAttribute('data-theme')==='dark';if(dark){document.documentElement.removeAttribute('data-theme');localStorage.removeItem('theme')}else{document.documentElement.setAttribute('data-theme','dark');localStorage.setItem('theme','dark')}});var navToggle=document.getElementById('nav-toggle'),navLinks=document.getElementById('nav-links');navToggle.addEventListener('click',function(){var open=navLinks.classList.toggle('open');navToggle.setAttribute('aria-expanded',open)});
 })();
 </script></body></html>
