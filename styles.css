@@ -389,3 +389,12 @@ section[id]{scroll-margin-top:86px}
 @media(max-width:768px){
   .book .booking-form-wrapper{order:-1}
 }
+
+.booking-visible .back-to-top{visibility:hidden;pointer-events:none}
+@media(max-width:380px){
+  .book #book{scroll-margin-top:74px;padding:12px}
+  .book .booking-card-heading{padding-bottom:6px;gap:8px}
+  .booking-options{flex-wrap:nowrap;gap:8px;line-height:1.35}
+  .booking-options a{font-size:.82rem}
+  .booking-options a:last-child{text-align:right}
+}

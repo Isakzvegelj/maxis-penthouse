@@ -698,6 +698,7 @@
       var heroBottom = heroEl.offsetTop + heroEl.offsetHeight;
       var rect = bookEl.getBoundingClientRect();
       var bookingVisible = rect.top < window.innerHeight && rect.bottom > 64;
+      document.body.classList.toggle('booking-visible', bookingVisible);
       var editing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
       if (scrollY > heroBottom && !bookingVisible && !editing) {
         stickyBar.classList.add('visible');
