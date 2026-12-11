@@ -6,7 +6,8 @@
   /* Slovenian strings. English lives in the HTML as the default. */
   var SL = {
     elegant_reserve: 'Rezerviraj svoje bivanje',
-    elegant_dates: 'Tvoji datumi. Tvoj čas na Bledu.',
+    elegant_dates: 'Maxis Penthouse · 2 gosta · Brezplačno parkiranje',
+    booking_calendar: 'Preveri proste termine',
     booking_check: 'Preveri datume in rezerviraj',
     booking_help: 'Imaš vprašanje? Piši nam pred rezervacijo →',
     booking_fallback: 'Se obrazec ne naloži?',
@@ -68,7 +69,7 @@
     btn_view_gallery: 'Poglej galerijo',
     btn_open_maps: 'Odpri v zemljevidih',
     btn_like_dates: 'Ti je všeč? Preveri datume',
-    btn_ready_book: 'Pripravljen na rezervacijo?',
+    btn_ready_book: 'Preveri datume in rezerviraj',
     btn_check_dates: 'Preveri razpoložljivost za svoje datume',
     btn_book_direct: 'Rezerviraj neposredno',
     btn_prefer_booking: 'Raje Booking.com? Rezerviraj tam',
@@ -302,14 +303,48 @@
     phOrig['aria:' + el.getAttribute('data-i18n-aria')] = el.getAttribute('aria-label') || '';
   });
 
+  // Match each translated URL to the resize ID returned by Bentral. Only the
+  // language parameter changes. Keep the existing theme, property and unit.
+  var bookingStarted = false;
+  window.addEventListener('blur', function () {
+    if (document.activeElement && document.activeElement.matches('#book iframe')) bookingStarted = true;
+  });
+  function localizeBooking(lang) {
+    var sl = lang === 'sl';
+    document.querySelectorAll('iframe[data-sl-frame]').forEach(function (frame) {
+      if (!frame.dataset.englishId) {
+        frame.dataset.englishId = frame.id;
+        frame.dataset.englishUrl = frame.src;
+      }
+      var src = frame.dataset.englishUrl + (sl ? '&lang=sl' : '');
+      if (frame.src === src) return;
+      var next = frame.cloneNode(false);
+      next.id = sl ? 'bentral-frame-' + frame.dataset.slFrame : frame.dataset.englishId;
+      next.src = src;
+      frame.replaceWith(next);
+    });
+    var fallback = document.querySelector('#book .booking-fallback a');
+    if (fallback) fallback.href = document.querySelector('#book iframe').src;
+  }
+
+  var activeLanguage;
   function currentLang() {
-    var saved = localStorage.getItem(KEY);
+    if (activeLanguage) return activeLanguage;
+    var saved;
+    try { saved = localStorage.getItem(KEY); } catch (_) {}
     if (saved === 'sl' || saved === 'en') return saved;
     var nav = (navigator.language || navigator.userLanguage || '').toLowerCase();
     return nav.indexOf('sl') === 0 ? 'sl' : 'en';
   }
 
   function apply(lang) {
+    if (bookingStarted && activeLanguage !== lang) {
+      var warning = lang === 'sl'
+        ? 'Preklop jezika bo znova odprl prazen obrazec za rezervacijo. Želiš nadaljevati?'
+        : 'Switching languages will clear the booking form. Continue?';
+      if (!window.confirm(warning)) return;
+      bookingStarted = false;
+    }
     var els = document.querySelectorAll('[data-i18n]');
     for (var i = 0; i < els.length; i++) {
       var el = els[i];
@@ -339,7 +374,9 @@
       var t = btn.querySelector('[data-lang-label]');
       if (t) t.textContent = lang === 'sl' ? 'EN' : 'SI';
     });
-    localStorage.setItem(KEY, lang);
+    activeLanguage = lang;
+    localizeBooking(lang);
+    try { localStorage.setItem(KEY, lang); } catch (_) {}
     window.dispatchEvent(new CustomEvent('maxis:languagechange', { detail: { lang: lang } }));
   }
 
