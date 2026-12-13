@@ -566,3 +566,10 @@ body[data-site=index]{background:#f4f3ee;color:#192b27}
 @media(max-width:930px){.mast .langLink{margin-left:auto;margin-right:12px}#dock .langLink{margin-left:0;margin-right:10px}}
 @media(max-width:480px){#dock .langLink{display:none}.calendarLive summary h3{font-size:19px}.reservationLive iframe{min-height:595px}.calendarLive summary{align-items:flex-start;flex-direction:column;gap:3px}.booking-rooms{gap:7px}.booking-rooms a{font-size:14px}}
 
+
+.dateViews { display:flex; margin:0 auto 1.5rem; width:min(90%,32rem); border:1px solid var(--hair); border-radius:2rem; padding:4px; scroll-margin-top:100px }
+.dateViews a { flex:1; text-align:center; padding:13px 0; border-radius:2rem; font-size:15px }
+.dateViews [aria-current] { background:var(--ink); color:var(--paper) }
+.reservationLive[hidden],.calendarLive[hidden],.calendarLive section[hidden] { display:none }
+.reservationLive #book,.calendarLive section { scroll-margin-top:180px }
+.calendarLive #pricing { padding-top:0 }

@@ -244,3 +244,26 @@ bootstrap();
 document.querySelectorAll('.reservationLive iframe,.calendarLive iframe').forEach(el=>{if(!el.title)el.title=el.closest('.reservationLive')?'Book your stay':'Dates and prices'});
 
 (()=>{const links={"about": "stay-info", "amenities": "stay-info", "location": "visit", "tour": "gallery"};function follow(){const id=location.hash.slice(1);if(Object.hasOwn(links,id))document.getElementById(links[id])?.scrollIntoView()}follow();addEventListener('hashchange',follow)})();
+
+// Keep the provider frames mounted so changing views preserves entered dates.
+(() => {
+ const views = document.querySelector('.dateViews');
+ if (!views) return;
+ const links = [...views.querySelectorAll('a')];
+ function selectView() {
+  const match = links.find(link => link.hash === location.hash);
+  if (!match && views.querySelector('[aria-current]')) return;
+  const active = match || links[0];
+  for (const link of links) {
+   const panel = document.getElementById(link.hash.slice(1));
+   panel.hidden = link !== active;
+   if (link === active) link.setAttribute('aria-current','location');
+   else link.removeAttribute('aria-current');
+  }
+  document.querySelector('.reservationLive').hidden = active !== links[0];
+  document.querySelector('.calendarLive').hidden = active === links[0];
+  if (match) requestAnimationFrame(() => views.scrollIntoView({block:'start',behavior:'instant'}));
+ }
+ selectView();
+ window.addEventListener('hashchange',selectView);
+})();
