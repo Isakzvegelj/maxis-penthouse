@@ -82,7 +82,7 @@ const templates={};
 function build(id){stage.replaceChildren();stage.removeAttribute('style');templates[id](urls[id])}
 templates.maxis=u=>{
  const photos=[['maxis0','Living room'],['maxis6','Bedroom'],['maxis-balcony','Balcony']];
- stage.innerHTML=masthead('Maxis<span>Penthouse</span>',[['Gallery',u+'#gallery'],['Pricing',u+'#book'],['Contact',u+'#contact']])+div('split',div('copyblock',label(ico('pin')+'Lake Bled, Slovenia')+title('Above the rooftops <i>of Bled.</i>')+body('A top-floor apartment for two, a short walk from the lake.')+div('facts',[['bed','One bedroom'],['sun','Private balcony'],['car','Two parking spaces']].map(([i,t])=>el('span','',ico(i)+t)).join(''))+div('actions',cta(u+'#book','Check dates')+link(u+'#stay-info','Stay details','under'))+el('p','note','Free parking · No kitchen'))+div('tour',visual()+div('tourfoot',status()+pick(photos.map(([img,n])=>pic(img,n)),'thumbs'))));
+ stage.innerHTML=masthead('Maxis<span>Penthouse</span>',[['Gallery',u+'#gallery'],['Pricing',u+'#book'],['Contact',u+'#contact']])+div('split',div('copyblock',label(ico('pin')+'Lake Bled, Slovenia')+title('Above the rooftops <i>of Bled.</i>')+body('A penthouse for two with a private balcony, a short walk from Lake Bled.')+div('facts',[['bed','One bedroom'],['sun','Private balcony'],['car','Two parking spaces']].map(([i,t])=>el('span','',ico(i)+t)).join(''))+div('actions',cta(u+'#book','Dates & rates')+link(u+'#stay-info','Stay details','under'))+el('p','note','Free parking · Coffee facilities only, no kitchen'))+div('tour',visual()+div('tourfoot',status()+pick(photos.map(([img,n])=>pic(img,n)),'thumbs'))));
  sequence(photos,([img,name],i)=>{changeImage(img,'Maxis Penthouse · '+name);appear($('.status'),'<small>'+num(i+1)+' / 03</small>'+name)})
 };
 
@@ -106,7 +106,7 @@ const inquire=(subject,t='Enquire',c='line')=>action('draft',t,c,'arrow','data-s
 const strip=(id,photos,limit=photos.length)=>{collections[id]=photos;return div('strip',photos.slice(0,limit).map(([file,t],i)=>action('photos',img(file,t)+`<span>${i===limit-1&&photos.length>limit?'View all '+photos.length+' photos':t}${ico('zoom')}</span>`,'shot','','data-set="'+id+'" data-at="'+i+'"')).join(''))};
 const contact=(heading,subject,desc='')=>{
  let [street,mail,tel]=addresses[key];
- return section('contact','wrap contact',div('reach',intro('Contact',heading,desc)+inquire(subject,'Prepare an enquiry','solid'))+div('address',kicker('Bled · Slovenia')+el('h3','',street+'<br>4260 Bled')+findUs()+div('ways',`<a href="mailto:${mail}">${mail}</a>`+(tel?`<a href="tel:${tel.replaceAll(' ','')}">${tel}</a>`:''))))};
+ return section('contact','wrap contact',div('reach',intro('Contact',heading,desc)+inquire(subject,'Email us','solid'))+div('address',kicker('Bled · Slovenia')+el('h3','',street+'<br>4260 Bled')+findUs()+div('ways',`<a href="mailto:${mail}">${mail}</a>`+(tel?`<a href="tel:${tel.replaceAll(' ','')}">${tel}</a>`:''))))};
 const modalTitle=t=>`<h2 class="display" id="modalHeading">${t}</h2>`;
 function show(html,type=''){
  modal.className=type;panel.innerHTML=html;modal.scrollTop=0;
@@ -121,7 +121,7 @@ function draft(subject){
  const base=sport?'Hello Isak,':key==='gallery'?'Hello Anton,':'Hello '+siteName+',';
  const ask=sport?(subject==='Sponsorship'?'I’d like to discuss a sponsorship and see your partnership deck.':'I’d like to discuss a website project.'):(key==='gallery'&&!visit?'Could you share the price, dimensions and availability for '+subject+'?':'I’d like to ask about '+subject+'.');
  const recipient=sport?(subject==='Sponsorship'?'sponsor@isakzvegelj.com':'inquire@isakzvegelj.com'):addresses[key][1];
-  show(kicker(siteName)+modalTitle('Your enquiry')+copy(subject)+`<label class="msg">${prompt}<textarea id="msg" rows="7"></textarea></label>`+div('actions',action('copy','Copy message','solid','')+`<a class="line" id="compose">Open email app ${ico('north')}</a>`)+note('Review and send the draft in your email app.')+'<div role="status" id="copied"></div>','side');
+  show(kicker(siteName)+modalTitle('Your enquiry')+copy(subject)+`<label class="msg">${prompt}<textarea id="msg" rows="7"></textarea></label>`+div('actions',`<a class="solid" id="compose">Open email app ${ico('north')}</a>`+action('copy','Copy message','line',''))+note('Review and send the draft in your email app. You can also copy it and email '+recipient+'.')+'<div role="status" id="copied"></div>','side');
  const msg=$('#msg');
  const fields=sport?(subject==='Sponsorship'?['Brand','Partnership goals','Timing']:['Business and current website','Main goal','Budget range','Ideal launch date']):hotel?['Preferred arrival','Departure','Guests'+(subject.includes('entire Villa Pomona')?' (up to 8)':key==='maxis'?' (up to 2)':''),'Questions or requests']:visit?['Preferred day','Time']:['Further questions'];
  msg.value=base+'\n\n'+ask+'\n\n'+fields.map(f=>f+' — ').join('\n');
@@ -145,17 +145,11 @@ function bottom(){
  const extra=[["#availability", "Calendar"], ["#pricing", "Rates"], ["weather.html", "Weather"], ["bled-planner.html", "Day planner"], ["sl.html", "Slovenščina"]];
  return div('wrap footer',div('footerTop',local('top',siteName,'sig')+local('top','Back to top '+ico('up'),'line'))+div('sitemap',`<nav>${menus()}</nav>`+el('nav','',extra.map(([a,t])=>`<a href="${a}">${t}</a>`).join('')))+div('fine',`<span>© 2026 ${siteName}</span><a href="/design26/credits.html">Font licences</a>`))
 }
-let stays=[];
-function openBook(selection=-1){
- const opt=stays[selection],isA=key==='adora',allRooms=key!=='maxis';
- const line=opt?opt.name+(opt.ref?' · '+opt.ref:''):siteName;
- const image=opt?opt.image:({adora:'afternoon',pomona:'pomona6',maxis:'maxis7'})[key];
- const dest=opt?'/?room='+encodeURIComponent(opt.slug)+'#book':'#book';
- show(kicker('Direct booking')+modalTitle(line)+img(image,line,'leadPhoto')+
- (allRooms?`<label class="msg">Accommodation<select id="choose"><option value="-1">All rooms</option>${stays.map((s,i)=>`<option value="${i}" ${i===selection?'selected':''}>${s.name}${s.ref?' · '+s.ref:''}</option>`).join('')}</select></label>`:list([['Sleeps','2 guests'],['Included','2 parking spaces'],['Kitchen','Coffee facilities only']]))+
- copy('Choose dates and guests in the booking form. You’ll see the price and conditions there before confirming.')+
- div('actions',localLink(dest,'Continue to booking','solid')+inquire(line,'Ask a question')),'side');
- if($('#choose'))$('#choose').onchange=e=>{openBook(+e.target.value);$('#choose').focus()}
+function openBook(){
+ if(modal.open)modal.close();
+ if(location.hash!=='#book')location.hash='book';
+ else $('.dateViews').scrollIntoView({block:'start'});
+ $('#book').focus({preventScroll:true});
 }
 const maxPhotos=[['maxis3','The living space'],['maxis6','The bedroom'],['maxis8','The bathroom'],['maxis-balcony','Private balcony'],['maxis10','The view'],['maxis4','The house'],['maxis7','Skylights'],['maxis9','Natural light'],['maxis11','Dining area'],['maxis2','Balcony doors'],['maxis0','The lounge']];
 const reviews=[['Very comfortable place that was close to downtown.','United States'],['Modern furnishings, quiet place to rest.','Czech Republic'],['Wonderfully designed and very clean.','Turkey']];
@@ -199,7 +193,7 @@ function wireHero(){
 function heroLink(url,t,c){
  const part=url.slice(live.length),id=part.replace(/^#/,'');
  if(part.endsWith('.html'))return action('heroDetail',t,c,'');
- if(id==='book')return action('heroBook',t,c,'');
+ if(id==='book')return local('book',t,c);
  return local(id==='gallery/'?'collection':id==='contact/'?'visit':id,t,c)
 }
 function bootstrap(){
@@ -214,7 +208,7 @@ function bootstrap(){
  if(location.hash){let dest=document.getElementById(location.hash.slice(1));if(dest)requestAnimationFrame(()=>dest.scrollIntoView({behavior:'instant'}))}
 }
 const filterFns={plan:renderGuide};
-const act={menu:openMenu,draft:b=>draft(b.dataset.subject),copy:copyMsg,photos:(b,i)=>viewer(b.dataset.set,i),next:()=>step?.(1),prev:()=>step?.(-1),heroBook:()=>openBook(key==='adora'?+stage.dataset.slide-1:key==='pomona'&&stage.dataset.slide==='1'?3:-1),reserve:(b,i)=>openBook(b.dataset.at===undefined?-1:i),review:(b,i)=>quote(i),heroZoom:()=>viewer('max',[10,1,3][+stage.dataset.slide])};
+const act={menu:openMenu,draft:b=>draft(b.dataset.subject),copy:copyMsg,photos:(b,i)=>viewer(b.dataset.set,i),next:()=>step?.(1),prev:()=>step?.(-1),heroBook:openBook,reserve:openBook,review:(b,i)=>quote(i),heroZoom:()=>viewer('max',[10,1,3][+stage.dataset.slide])};
 document.addEventListener('click',e=>{
  const b=e.target.closest('button,a');if(!b)return;
  if(b.id==='close'){modal.close();return}
@@ -222,7 +216,7 @@ document.addEventListener('click',e=>{
   b.parentElement.querySelectorAll('button').forEach(n=>n.setAttribute('aria-pressed',n===b));filterFns[b.dataset.filter](+b.dataset.i);
  }
  if(Object.hasOwn(act,b.dataset.act))act[b.dataset.act](b,Number(b.dataset.at||0));
- if(b.matches('a')&&modal.open)modal.close()
+ if(b.matches('a')&&b.id!=='compose'&&modal.open)modal.close()
 });
 modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}});
 modal.addEventListener('close',()=>{step=null;panel.replaceChildren()});
