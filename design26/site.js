@@ -113,7 +113,7 @@ function show(html,type=''){
  if(!modal.open)modal.showModal();else $('#close').focus({preventScroll:true})
 }
 function openMenu(){
- show(modalTitle(siteName)+`<nav class="menuList">${menus()}</nav>`+"<a href=\"/sl.html\" hreflang=\"sl\" class=\"line\">Sloven\u0161\u010dina</a>",'side')
+ show(modalTitle(siteName)+`<nav class="menuList">${menus()}</nav>`+"<a href=\"/sl/\" hreflang=\"sl\" class=\"line\">Sloven\u0161\u010dina</a>",'side')
 }
 function draft(subject){
  const sport=key==='isak',hotel=key==='adora'||key==='pomona'||key==='maxis',visit=key==='gallery'&&!subject.startsWith('GO-');
@@ -142,7 +142,7 @@ function viewer(id,i=0){
  show('','lightbox');step=update;update(0)
 }
 function bottom(){
- const extra=[["#availability", "Calendar"], ["#pricing", "Rates"], ["weather.html", "Weather"], ["bled-planner.html", "Day planner"], ["sl.html", "Slovenščina"]];
+ const extra=[["#availability", "Calendar"], ["#pricing", "Rates"], ["weather.html", "Weather"], ["bled-planner.html", "Day planner"], ["sl/", "Slovenščina"]];
  return div('wrap footer',div('footerTop',local('top',siteName,'sig')+local('top','Back to top '+ico('up'),'line'))+div('sitemap',`<nav>${menus()}</nav>`+el('nav','',extra.map(([a,t])=>`<a href="${a}">${t}</a>`).join('')))+div('fine',`<span>© 2026 ${siteName}</span><a href="/design26/credits.html">Font licences</a>`))
 }
 function openBook(){
@@ -181,7 +181,7 @@ function wireHero(){
  const dock=$('#dock');
  dock.innerHTML=local('top',siteName,'dockName')+el('nav','',menus())+local(primary,purposes[key],'jump')+menuToggle+'<div class="scrollTrack"></div>';
  for(const menu of [bar,dock]){
-  menu.querySelector('.menuToggle').insertAdjacentHTML('beforebegin','<a class="langLink" hreflang="sl" href="/sl.html">SL</a>');
+  menu.querySelector('.menuToggle').insertAdjacentHTML('beforebegin','<a class="langLink" hreflang="sl" href="/sl/">SL</a>');
  }
  const scrolled=()=>{
   const past=stage.getBoundingClientRect().bottom<60;dock.classList.toggle('on',past);dock.inert=!past;
