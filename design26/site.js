@@ -34,7 +34,11 @@ const paths={
 function ico(name){return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[name]+'"/></svg>'}
 function link(url,label,cls=''){if(url.startsWith(live)&&url!==live&&['cta','under','inline'].includes(cls)) return heroLink(url,label,cls);return '<a target="_blank" rel="noopener noreferrer" href="'+url+'" class="'+cls+'">'+label+'</a>'}
 const el=(tag,cls,contents)=>'<'+tag+' class="'+cls+'">'+contents+'</'+tag+'>';
-const div=(cls,c)=>el('div',cls,c), pic=(src,alt,cls='')=>'<img src="'+urlFor(src)+'" alt="'+alt+'" class="'+cls+'">';
+// Widths of the resized photographs beside each original (name-w480.webp and so on); the last is the original.
+const widths={'maxis-balcony':[160,480,800],'maxis0':[160,480,800,1200,1600],'maxis10':[480,800,1200,1600],'maxis3':[480,800,1200,1600],'maxis6':[160,480,800,1200],'maxis7':[480,800,1200,1600],'maxis8':[480,800,1200,1600]},heroSizes='(max-width: 600px) 104vw, (max-width: 1024px) 102vw, 70vw';
+const srcsetFor=name=>(widths[name]||[]).map((w,i,a)=>(i===a.length-1?urlFor(name):'/design26/photos/'+name.replace(/\.\w+$/,'')+'-w'+w+'.webp')+' '+w+'w').join(', ');
+const sized=(name,sizes)=>widths[name]?'srcset="'+srcsetFor(name)+'" sizes="'+sizes+'" ':'';
+const div=(cls,c)=>el('div',cls,c), pic=(src,alt,cls='',sizes=heroSizes)=>'<img '+sized(src,sizes)+'src="'+urlFor(src)+'" alt="'+alt+'" class="'+cls+'">';
 const label=s=>el('p','eyebrow',s), title=s=>el('h1','title',s), body=s=>el('p','body',s);
 const cta=(href,txt)=>link(href,txt+ico('arrow'),'cta');
 function masthead(brand,nav){return el('header','mast',div('brand',brand)+el('nav','',nav.map(([text,href])=>link(href,text)).join('')))}
@@ -48,7 +52,7 @@ function appear(elem,html){
 function changeImage(src,alt){
  const frame=stage.querySelector('.visual');
  if(!frame||frame.dataset.last===src)return;
- const image=new Image();image.alt=alt;image.src=urlFor(src);frame.dataset.last=src;
+ const image=new Image();image.alt=alt;if(widths[src]){image.sizes=heroSizes;image.srcset=srcsetFor(src)}image.src=urlFor(src);frame.dataset.last=src;
  const old=frame.querySelector('img:last-of-type');
  if(!old){frame.append(image);return}
  image.decode().catch(()=>{}).then(()=>{
@@ -82,7 +86,7 @@ const templates={};
 function build(id){stage.replaceChildren();stage.removeAttribute('style');templates[id](urls[id])}
 templates.maxis=u=>{
  const photos=[['maxis0','Living room'],['maxis6','Bedroom'],['maxis-balcony','Balcony']];
- stage.innerHTML=masthead('Maxis<span>Penthouse</span>',[['Gallery',u+'#gallery'],['Pricing',u+'#book'],['Contact',u+'#contact']])+div('split',div('copyblock',label(ico('pin')+'Lake Bled, Slovenia')+title('Above the rooftops <i>of Bled.</i>')+body('A penthouse for two with a private balcony, a short walk from Lake Bled.')+div('facts',[['bed','One bedroom'],['sun','Private balcony'],['car','Two parking spaces']].map(([i,t])=>el('span','',ico(i)+t)).join(''))+div('actions',cta(u+'#book','Dates & rates')+link(u+'#stay-info','Stay details','under'))+el('p','note','Free parking · Coffee facilities only, no kitchen'))+div('tour',visual()+div('tourfoot',status()+pick(photos.map(([img,n])=>pic(img,n)),'thumbs'))));
+ stage.innerHTML=masthead('Maxis<span>Penthouse</span>',[['Gallery',u+'#gallery'],['Pricing',u+'#book'],['Contact',u+'#contact']])+div('split',div('copyblock',label(ico('pin')+'Lake Bled, Slovenia')+title('Above the rooftops <i>of Bled.</i>')+body('A penthouse for two with a private balcony, a short walk from Lake Bled.')+div('facts',[['bed','One bedroom'],['sun','Private balcony'],['car','Two parking spaces']].map(([i,t])=>el('span','',ico(i)+t)).join(''))+div('actions',cta(u+'#book','Dates & rates')+link(u+'#stay-info','Stay details','under'))+el('p','note','Free parking · Coffee facilities only, no kitchen'))+div('tour',visual()+div('tourfoot',status()+pick(photos.map(([img,n])=>pic(img,n,'','98px')),'thumbs'))));
  sequence(photos,([img,name],i)=>{changeImage(img,'Maxis Penthouse · '+name);appear($('.status'),'<small>'+num(i+1)+' / 03</small>'+name)})
 };
 
@@ -91,7 +95,7 @@ const pages={},collections={},modal=$('#modal'),panel=$('#panel');
 const local=(id,t,c='')=>`<a href="#${id}" class="${c}">${t}</a>`;
 const ext=(url,t,c='line')=>link(url,t+ico('north'),c);
 const action=(cmd,t,c='line',icon='arrow',extra='')=>`<button class="${c}" data-act="${cmd}" ${extra}>${t}${icon?ico(icon):''}</button>`;
-const img=(name,alt='',cls='')=>`<img loading="lazy" decoding="async" class="${cls}" src="${urlFor(name)}" alt="${alt}">`;
+const img=(name,alt='',cls='')=>`<img loading="lazy" decoding="async" class="${cls}" ${sized(name,cls==='fullImg'?'100vw':'auto, (max-width: 1024px) 90vw, 45vw')}src="${urlFor(name)}" alt="${alt}">`;
 const kicker=t=>el('p','kicker',t),copy=t=>el('p','prose',t),intro=(sub,t,s='')=>div('intro',kicker(sub)+el('h2','display',t)+(s?copy(s):''));
 const section=(id,c,s)=>`<section class="${c}" id="${id}">${s}</section>`;
 const tabs=(id,opts)=>`<div class="filter" id="${id}" role="group" aria-label="Filter by ${id}">${opts.map((t,i)=>`<button aria-pressed="${i===0}" data-filter="${id}" data-i="${i}">${t}</button>`).join('')}</div>`;
@@ -169,7 +173,7 @@ function renderGuide(i){const [n,t,url,a]=guide[i];$('#day').innerHTML=div('fade
 pages.maxis=()=>section('stay-info','wrap pair stayInfo',img('maxis7','Daylight streaming through the roof windows')+div('text',intro('The apartment','Your place <i>for two.</i>','Open the balcony door for a view over the gardens. Inside, skylights bring light onto the wooden floors and a separate bedroom gives you space to sleep in.')+list([['Sleep','One double bedroom'],['Bathroom','One, with shower'],['Comfort','Air conditioning and Wi-Fi'],['Parking','Two free spaces'],['Food & drink','Coffee facilities, no kitchen']])+action('reserve','Check dates','line')))+
  section('gallery','wrap photoGrid',div('align',intro('In pictures','Take a <i>look around.</i>')+action('photos','All photos','line','zoom','data-set="max"'))+strip('max',maxPhotos,5)+ext(tourURL,'Open the 360° tour','solid'))+
  section('dates','wrap reservation',intro('Pricing & availability','Check your <i>dates.</i>','See open dates on the calendar. The direct booking page shows the total price, applicable charges and cancellation terms for your stay.')+div('bookActions',action('reserve','Dates and pricing','solid')+local('availability','Live calendar','line')))+
- section('reviews','wrap reviews',kicker('Guest reviews')+'<div id="review" aria-live="polite"></div>'+div('pager',action('review','','circle','left','data-at="-1" aria-label="Previous review"')+'<span id="reviewNo"></span>'+action('review','','circle','arrow','data-at="1" aria-label="Next review"'))+ext('https://www.booking.com/hotel/si/maxis-penthouse-with-castle-view.sl.html','More on Booking.com'))+
+ section('reviews','wrap reviews',kicker('Guest reviews')+'<div id="review" aria-live="polite"></div>'+div('pager',action('review','','circle','left','data-at="-1" aria-label="Previous review"')+'<span id="reviewNo"></span>'+action('review','','circle','arrow','data-at="1" aria-label="Next review"'))+link('#book','Check dates '+ico('arrow'),'solid'))+
  section('visit','wrap pair bled',div('text',intro('Bled guide','Out <i>on foot.</i>')+tabs('plan',['Explore','Weather','Planner'])+'<div id="day" aria-live="polite"></div>')+img('maxis10','The green hills around Bled'))+
  faq([['When can I check in?','Arrive from 15:00 and check out by 10:00. Contact us to ask about earlier arrival or a later departure.'],['Is there a kitchen?','There are coffee-making facilities, but no kitchen. Bakeries, cafés and restaurants are a short walk away.'],['Can I park on site?','Your stay includes two free private parking spaces.'],['Can I bring my pet?','Pets and smoking are not permitted in the penthouse.'],['How far is the lake?','Grajsko beach is a few minutes away on foot.'],['What is the cancellation policy?','The policy depends on the terms you choose at booking. Check the full price, tourist tax and cleaning fee before confirming.']])+
  contact('Ask <i>the host.</i>','a stay at Maxis Penthouse','Get in touch about dates, parking or finding the apartment.');
